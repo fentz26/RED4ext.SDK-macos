@@ -309,3 +309,23 @@ Reading +0x338 on 2.5 gives null; ArchiveXL's GetRuntimeSystem crashed on it (ru
 ArchiveXL maps has the same RTTI size as 2.3.1. The StreamingWorld getter
 `add x0,x0,#0x270; ret` is 0x101bfe958 in 2.5 (2.3.1 0x10341fdfc); both have 11 call sites, 9 of
 which load the system from scene `+0x1b0` (index 27) just before, so the RedLib slot table holds.
+
+## AnimGraphInstance_ApplyFeature (2.5)
+
+`AnimGraphInstance_ApplyFeature` 3709176162 (macOS only: `FNV1a32` of the name, no Windows ID) at
+`1:0x3941e48`, `void(void* instance x0, CName name x1, Handle<animAnimFeature>* feature x2, CName type x3)`. All three
+functions below are in `LC_FUNCTION_STARTS`.
+
+- Its only direct caller is the pending-change apply `0x1039413d4` (`bool(animGraphInstance* x0)`), which
+  walks the pending feature list (`[[x0+0x2590]+0x90]`, count `+0x9c`, 0x20-byte entries) and calls it at
+  `0x103941518` with `x1 = [entry]`, `x2 = entry+8`, `x3 = [entry+0x18]`. That function is called from
+  `0x10394211c` (`0x1039420f4`) in the anim update job.
+- Entry: `ldr x8,[x2]; cbz x8,ret` returns before the prologue when the handle is empty, so the validator
+  reports no STP prologue at the entry (`stp x28,x27,[sp,#-0x50]!` follows at `+8`).
+- `+0x1b8`: `ldr x8,[x20,#0x28]; ldrb w8,[x8,#0x10]` with `x20 = x0` and no null check. The caller checks the
+  same pointer before it updates variables (`0x1039413f8`: `ldr x0,[x19,#0x20]; cbz x0`, then
+  `ldr x8,[x19,#0x28]; ldrb w1,[x8,#0x10]`), but not before this call.
+- Crash report: `EXC_BAD_ACCESS` at `0x10`, pc `0x103942004`, frames `0x10394151c`, `0x103942120`,
+  `0x10393f22c` on a dispatcher worker. The feature names were `WORKSPOT` / `Workspot`
+  (`0x223e48987ba6e518` / `0xe50c796393d5f9b8`), applied when the mirror workspot starts while an animated
+  component of a newly equipped hair has no graph yet (`[x0+0x20]` and `[x0+0x28]` both null).

@@ -3,10 +3,10 @@
   "game_version": "2.5.0",
   "uuid": "7D7382D0-EADD-36F0-BA1C-CEBEC1D5BEBC",
   "stats": {
-    "total": 683,
-    "resolved": 179,
+    "total": 684,
+    "resolved": 180,
     "unresolved": 504,
-    "verified": 179
+    "verified": 180
   },
   "Addresses": [
     {
@@ -2973,6 +2973,11 @@
       "hash": "3704936497",
       "offset": "1:0x0",
       "verified": false
+    },
+    {
+      "hash": "3709176162",
+      "offset": "1:0x3941E48",
+      "verified": true
     },
     {
       "hash": "3720157672",
